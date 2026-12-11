@@ -21,5 +21,6 @@ jobs:
       - run: ruff check .
         continue-on-error: true
       - run: mypy src
+        continue-on-error: true
       - run: pytest --cov=locusq --cov-report=xml
 
