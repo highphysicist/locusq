@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from math import sqrt
+from math import sqrt, log
 from time import time
 
 
@@ -43,6 +43,9 @@ class LocalizationIndex:
     def upsert(self, estimate: RegionEstimate) -> None:
         if estimate.stop < estimate.start:
             raise ValueError("region stop precedes start")
+        if estimate.observations == 0:
+            estimate.lower_matches = 0.0
+            estimate.upper_matches = float(estimate.size)
         self._regions[estimate.region_id] = estimate
 
     def observe(self, region_id: str, matches: int, examined: int) -> RegionEstimate:
@@ -57,7 +60,7 @@ class LocalizationIndex:
         )
         region.observations = total_n
         region.estimated_matches = rate * region.size
-        radius = 1.96 * sqrt(max(rate * (1 - rate), 0.0) / max(total_n, 1))
+        radius = sqrt(log(40) / (2 * total_n)) if total_n else 1.0
         region.lower_matches = max(0.0, (rate - radius) * region.size)
         region.upper_matches = min(float(region.size), (rate + radius) * region.size)
         region.updated_at = time()

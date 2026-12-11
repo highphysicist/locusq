@@ -41,7 +41,7 @@ def analyze_grover(population: int, matches: int) -> GroverEstimate:
     )
 
 
-def simulate_grover_sample(
+def ideal_marked_sample(
     matching_indices: list[int], population: int, seed: int | None = None
 ) -> int | None:
     if any(i < 0 or i >= population for i in matching_indices):
@@ -62,3 +62,7 @@ def amplitude_estimation_query_bound(additive_error: float, confidence: float = 
         raise ValueError("invalid accuracy parameters")
     return ceil(pi / additive_error * max(1.0, -log(1 - confidence)))
 
+
+
+# Compatibility alias: this is not a circuit simulation.
+simulate_grover_sample = ideal_marked_sample

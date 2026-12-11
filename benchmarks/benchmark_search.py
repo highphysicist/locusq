@@ -1,69 +1,24 @@
-from __future__ import annotations
-
+"""Matched witness workloads; simulation and estimates are separate."""
 import argparse
 import json
-from dataclasses import asdict, dataclass
+from random import Random
 from time import perf_counter
+from locusq.kernels.reliable import budget, verified_search
+from locusq.kernels.classical import linear_find
 
-from locusq.core.contracts import AccessModel, OutputContract, OutputKind
-from locusq.core.planner import CostModel, Planner
-from locusq.kernels.classical import linear_enumerate
-from locusq.kernels.quantum import analyze_grover
-
-
-@dataclass(frozen=True)
-class BenchmarkRecord:
-    population: int
-    matches: int
-    repeats: int
-    classical_seconds: float
-    classical_predicate_calls: int
-    grover_iterations: int
-    grover_success_probability: float
-    selected_strategy: str
-    selected_estimated_cost: float
-
-
-def run(population: int, matches: int, repeats: int) -> BenchmarkRecord:
-    if population < 1 or not 0 <= matches <= population or repeats < 1:
-        raise ValueError("require population >= 1, 0 <= matches <= population, repeats >= 1")
-    values = [1 if i < matches else 0 for i in range(population)]
-    elapsed = 0.0
-    calls = 0
+def run(population, matches, repeats, seed=42):
+    if population<1 or not 0<=matches<=population or repeats<1: raise ValueError('invalid benchmark')
+    rng=Random(seed); values=[True]*matches+[False]*(population-matches); rng.shuffle(values)
+    elapsed=0.; calls=0; sim=0.; sim_calls=0; successes=0
     for _ in range(repeats):
-        started = perf_counter()
-        linear_enumerate(values, bool)
-        elapsed += perf_counter() - started
-        calls += population
-    grover = analyze_grover(population, matches)
-    plan = Planner().choose(
-        population,
-        matches,
-        OutputContract(OutputKind.ONE),
-        CostModel(setup_cost=0.0),
-        AccessModel.QRAM,
-    )
-    return BenchmarkRecord(
-        population,
-        matches,
-        repeats,
-        elapsed,
-        calls,
-        grover.iterations,
-        grover.success_probability,
-        plan.strategy,
-        plan.estimated_cost,
-    )
+        start=perf_counter(); i=linear_find(values,bool); elapsed+=perf_counter()-start
+        calls+=population if i is None else i+1
+        if population<=1024:
+            start=perf_counter(); r=verified_search(population,values.__getitem__,seed=rng.randrange(2**63)); sim+=perf_counter()-start
+            sim_calls+=r.simulator_predicate_calls; successes+=((r.witness is not None)==(matches>0))
+    b=budget(population,None,.95)
+    return dict(population=population,matches=matches,repeats=repeats,seed=seed,output='one',confidence=.95,classical_seconds=elapsed,classical_predicate_calls=calls,simulation_seconds=sim if population<=1024 else None,simulation_predicate_calls=sim_calls if population<=1024 else None,simulation_correct=successes if population<=1024 else None,phase_calls_upper_per_query=b.phase_calls,verification_upper_per_query=b.attempts,physical_seconds=None)
 
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Compare measured scan cost to Grover estimates")
-    parser.add_argument("--population", type=int, default=100_000)
-    parser.add_argument("--matches", type=int, default=100)
-    parser.add_argument("--repeats", type=int, default=5)
-    args = parser.parse_args()
-    print(json.dumps(asdict(run(args.population, args.matches, args.repeats)), indent=2))
-
-
-if __name__ == "__main__":
-    main()
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--population',type=int,default=128); p.add_argument('--matches',type=int,default=4); p.add_argument('--repeats',type=int,default=5); a=p.parse_args(); print(json.dumps(run(a.population,a.matches,a.repeats),indent=2))
+if __name__=='__main__': main()
