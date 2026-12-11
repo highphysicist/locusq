@@ -1,0 +1,16 @@
+{
+  "population": 128,
+  "matches": 4,
+  "repeats": 20,
+  "seed": 42,
+  "output": "one",
+  "confidence": 0.95,
+  "classical_seconds": 3.145900109302602e-05,
+  "classical_predicate_calls": 440,
+  "simulation_seconds": 0.005961975000900566,
+  "simulation_predicate_calls": 39017,
+  "simulation_correct": 20,
+  "phase_calls_upper_per_query": 253,
+  "verification_upper_per_query": 23,
+  "physical_seconds": null
+}
