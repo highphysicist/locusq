@@ -79,3 +79,7 @@ review for consequential use.
 No public license has been selected yet. See [the release checklist](docs/release.md)
 before publishing or accepting external contributions.
 
+
+### Correctness upgrade (unreleased)
+
+See [architecture, assumptions and migration](docs/upgrade.md). Run `PYTHONPATH=src python -m pytest -q` and `PYTHONPATH=src python benchmarks/benchmark_search.py`. Quantum plans are conditional on explicit coherent access; simulations are not QPU measurements.

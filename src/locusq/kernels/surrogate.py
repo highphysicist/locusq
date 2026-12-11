@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from math import ceil, sqrt
 from typing import Generic, TypeVar
 
 T = TypeVar("T")
@@ -31,7 +30,8 @@ class HybridSearchResult(Generic[T]):
     indices: list[int]
     surrogate_candidates: int
     verifier_calls: int
-    modeled_quantum_queries: int
+    modeled_quantum_queries: int | None
+    complete: bool = False
 
 
 def evaluate_surrogate(
@@ -53,6 +53,7 @@ def hybrid_surrogate_search(
     surrogate: Callable[[T], bool],
     verifier: Callable[[T], bool],
     limit: int = 1,
+    fallback: bool = False,
 ) -> HybridSearchResult[T]:
     if limit < 1:
         raise ValueError("limit must be positive")
@@ -65,6 +66,15 @@ def hybrid_surrogate_search(
             result.append(index)
             if len(result) == limit:
                 break
-    queries = ceil(limit * sqrt(len(values) / max(len(candidates), 1)))
-    return HybridSearchResult(result, len(candidates), verifier_calls, queries)
+    if fallback and len(result) < limit:
+        rejected = set(candidates)
+        for index, value in enumerate(values):
+            if index in rejected:
+                continue
+            verifier_calls += 1
+            if verifier(value):
+                result.append(index)
+                if len(result) == limit:
+                    break
+    return HybridSearchResult(result, len(candidates), verifier_calls, None, fallback or len(result) == limit)
 

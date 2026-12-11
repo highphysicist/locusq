@@ -23,6 +23,7 @@ def test_planner_can_choose_quantum_with_persistent_qram() -> None:
         OutputContract(OutputKind.ONE),
         CostModel(access_cost=0.01, predicate_cost=10, coherent_access=True),
         AccessModel.QRAM,
+        exact_matches=10,
     )
     assert plan.strategy == "amplitude_amplification"
 
@@ -34,7 +35,8 @@ def test_enumeration_charges_outputs() -> None:
         OutputContract(OutputKind.ENUMERATE_ALL),
         CostModel(output_cost_per_item=3),
         AccessModel.QRAM,
+        exact_matches=100,
     )
-    quantum = next(plan for plan in plans if plan.strategy == "quantum_enumeration")
+    quantum = next(plan for plan in plans if plan.strategy == "classical_scan")
     assert quantum.resources.output_cost == 300
 

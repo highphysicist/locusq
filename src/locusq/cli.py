@@ -18,7 +18,7 @@ def _plan(args: argparse.Namespace) -> None:
         setup_cost=args.setup_cost,
         transfer_cost=args.transfer_cost,
         quantum_available=not args.classical_only,
-        coherent_access=args.access != AccessModel.CLASSICAL_MEMORY.value,
+        coherent_access=args.assume_coherent,
     )
     plans = planner.candidates(
         args.size,
@@ -26,6 +26,7 @@ def _plan(args: argparse.Namespace) -> None:
         output,
         costs,
         AccessModel(args.access),
+        exact_matches=args.exact_matches,
     )
     report = [
         {"strategy": plan.strategy, "cost": plan.estimated_cost, "reason": plan.reason}
@@ -56,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--setup-cost", type=float, default=0.0)
     plan.add_argument("--transfer-cost", type=float, default=0.0)
     plan.add_argument("--classical-only", action="store_true")
+    plan.add_argument("--assume-coherent", action="store_true")
+    plan.add_argument("--exact-matches", type=int)
     plan.set_defaults(handler=_plan)
     return parser
 
